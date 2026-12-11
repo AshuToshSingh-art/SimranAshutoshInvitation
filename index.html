@@ -1,0 +1,464 @@
+<!doctype html>
+<html lang="en" class="locked">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Simran &amp; Ashutosh</title>
+<meta name="claude:search" content="An animated wedding invitation in Himachali paper-cut art. A mandala of paper petals spins open on tap and flies into a mountain valley, then the invite scrolls through illustrated pages in parallax depth layers, with event details, a live countdown, venue map link and an RSVP form. Like a digital wedding card or e-invite.">
+<meta name="description" content="Wedding invitation · Simran &amp; Ashutosh · 1–3 February 2027 · Hamirpur, Himachal Pradesh">
+<meta name="theme-color" content="#7A1F2B">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Dancing+Script:wght@700&display=swap" rel="stylesheet">
+<link rel="preload" as="image" href="assets/open/ring5.webp?v=34">
+<link rel="preload" as="image" href="assets/open/plaque.webp?v=31">
+<link rel="preload" as="image" href="assets/open/arch.webp?v=24">
+<link rel="preload" as="image" href="assets/frame.webp">
+<style>
+:root{--col:min(100vw,480px);--ar:1080/1920;--maroon:#7A1F2B;--gold:#C9963F}
+*{box-sizing:border-box;margin:0;padding:0}
+html{background:#2A0F14;-webkit-text-size-adjust:100%;overflow-y:scroll}
+html.locked body{height:100vh;overflow:hidden}
+body{min-height:100vh;font-family:'Cormorant Garamond',serif}
+img{display:block;user-select:none;-webkit-user-drag:none}
+.page{width:var(--col);margin:0 auto;position:relative;overflow-x:clip}
+
+/* every screen: the whole 9:16 card is visible (contain), a blurred copy of it fills the bars */
+.stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;container-type:size;background:#2A0F14}
+.fill{position:absolute;inset:0;background-size:cover;background-position:center}
+.fill::after{content:'';position:absolute;inset:0;background:rgba(42,15,20,.55)}   /* bands around the card read as the dark mount, not a pale strip */   /* a tiny pre-blurred copy: the browser's upscaling is the blur, no live filter */
+.art{position:absolute;left:50%;top:50%;translate:-50% -50%;width:min(100cqw,calc(100cqh * 1080 / 1920));aspect-ratio:var(--ar);container-type:inline-size}
+.cam{position:absolute;inset:0;overflow:hidden}
+.full{position:absolute;inset:0;width:100%;height:100%}
+/* depth layers: .ly scales for the opening, .px moves for parallax, the img keeps its own idle motion */
+.ly,.px{position:absolute;inset:0;transform-origin:50% 49.01%;pointer-events:none}
+.pg.act .px{will-change:transform}
+.card[src*="venue-pin"]{will-change:transform}
+.pg:not(.vis) .stage{visibility:hidden}   /* covered or not reached yet: nothing to draw */
+.card{position:absolute;height:auto}
+.cards .px{pointer-events:none}
+
+/* ---------- opening: the paper mandala ---------- */
+.cover{position:fixed;top:0;height:100vh;height:100svh;left:50%;width:var(--col);translate:-50% 0;z-index:100;container-type:size;touch-action:none;-webkit-tap-highlight-color:transparent;user-select:none;cursor:pointer}
+.cover .art{overflow:hidden}
+.cover img{position:absolute;pointer-events:none}
+#mandala{position:absolute;inset:0}
+.ring{will-change:transform}   /* each ring's transform-origin is the mandala's centre (540, 956.7 of 1080×1920), set inline */
+#plaque{transform-origin:49.9% 70.3%;will-change:transform}   /* the concept art's own name plaque, cut out */
+.glow{position:absolute;left:14%;width:72%;top:55.5%;height:30%;border-radius:50%;pointer-events:none;opacity:0;mix-blend-mode:screen;
+  background:radial-gradient(closest-side,rgba(255,226,150,.85),rgba(255,196,90,.35) 60%,rgba(255,180,60,0))}
+.cover .art{opacity:0}
+.scene{position:absolute;inset:0}
+#pg1 .ly,#pg1 .px{transform-origin:50% 49.827%}   /* page 1 flies out of the mandala's centre */
+#pg1 .scene{clip-path:circle(calc(var(--r,21.5) * 1cqw) at 50% 49.827%)}
+#pg1:not(.open) .cam{background:#EFA97E}   /* warm sky behind the opening, never the dark backdrop */
+#pg1.open .scene{clip-path:none}
+
+/* ---------- pages ---------- */
+.pg{position:relative;height:240vh;height:240svh;margin-top:-100vh;margin-top:-100svh}
+.pg:first-child{margin-top:0}
+.pg:last-child{height:160vh;height:160svh}
+.pg .stage{box-shadow:0 -18px 30px rgba(20,5,8,.4)}
+.blr{position:absolute;inset:0;background-size:100% 100%;opacity:0;pointer-events:none;will-change:opacity}   /* tiny copy, upscaled = blur; fading it in costs only opacity */
+.veil{position:absolute;inset:0;background:#1A070B;opacity:0;pointer-events:none;will-change:opacity}
+
+/* live parts laid over the artwork (positions in % of the card) */
+.live{position:absolute;pointer-events:auto}
+.ptitle{position:absolute;left:0;right:0;translate:0 -50%;text-align:center;font:700 12cqw/1 'Dancing Script',cursive;color:#7A1F2B;
+  background:linear-gradient(#9A4A2E,#7A1F2B 55%,#5E1420);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.hit{border-radius:1.5cqh;-webkit-tap-highlight-color:rgba(255,214,120,.25)}
+.hit:focus-visible,.cd:focus-visible{outline:2px solid #F7E3A3;outline-offset:3px}
+.cd{display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:.7cqh;color:var(--maroon);
+  background:linear-gradient(#FFF8EA,#F3E4C6);box-shadow:inset 0 0 0 .2cqh #C9963F,0 .3cqh .6cqh rgba(80,30,10,.3);font-variant-numeric:lining-nums tabular-nums}
+.cd b{font:700 4.9cqw/1 'Cormorant Garamond',serif}
+.cd small{font:700 1.75cqw/1.1 'Cormorant Garamond',serif;color:#8A5A2A;letter-spacing:.02em}
+.inp{border:0;outline:0;background:transparent;font:600 3cqw/1 'Cormorant Garamond',serif;color:var(--maroon);padding:0 1.4cqw;border-radius:1cqw}
+.inp:focus{background:rgba(255,255,255,.55);box-shadow:0 0 0 .35cqw #C9963F}
+.inp::placeholder{color:rgba(122,31,43,.45)}
+
+/* music + petals */
+.music{--bar:calc((100svh - min(100svh, var(--col) * 1920 / 1080)) / 2);position:fixed;bottom:max(8px, calc(var(--bar) / 2 - 20px));right:calc(max(0px,(100vw - 480px) / 2) + 12px);z-index:95;width:40px;height:40px;border-radius:50%;border:0;cursor:pointer;display:none;place-items:center;
+  background:radial-gradient(circle at 35% 30%,#B33A47,#7A1F2B);box-shadow:0 0 0 3px #E2B65A,0 0 0 5px #FFF3DA,0 10px 18px rgba(0,0,0,.4)}
+.music.show{display:grid}
+.music i{display:flex;gap:3px;align-items:flex-end;height:18px}
+.music i b{width:3px;background:#FBE7B0;border-radius:2px;height:5px}
+.music.playing i b{animation:eq .9s ease-in-out infinite alternate}
+.music.playing i b:nth-child(2){animation-delay:-.3s}.music.playing i b:nth-child(3){animation-delay:-.6s}.music.playing i b:nth-child(4){animation-delay:-.15s}
+@keyframes eq{from{height:4px}to{height:18px}}
+.petals{position:fixed;top:calc((100vh - min(100vh, var(--col) * 16 / 9)) / 2);height:min(100vh, var(--col) * 16 / 9);left:50%;width:var(--col);translate:-50% 0;pointer-events:none;z-index:60;overflow:hidden;container-type:size}
+.petal{position:absolute;top:-2cqh;width:1.1cqh;height:1.5cqh;border-radius:0 100% 0 100%;animation:fall var(--d) linear var(--dl) infinite}
+@keyframes fall{0%{transform:translate(0,-5cqh) rotate(0)}25%{transform:translate(var(--sx),24cqh) rotate(110deg)}50%{transform:translate(0,52cqh) rotate(220deg)}75%{transform:translate(calc(var(--sx)*-1),80cqh) rotate(320deg)}100%{transform:translate(0,110cqh) rotate(430deg)}}
+.toast{position:fixed;left:50%;bottom:80px;translate:-50% 0;z-index:120;background:#FFF5E1;color:var(--maroon);font:600 16px 'Cormorant Garamond',serif;padding:10px 18px;border-radius:999px;box-shadow:0 8px 24px rgba(0,0,0,.35);opacity:0;transition:opacity .3s;pointer-events:none}
+.toast.on{opacity:1}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}.petals{display:none}}
+</style>
+</head>
+<body>
+
+<!-- opening: five paper rings cut from the concept art (tools/rings_from_art.py) around a window onto page 1 -->
+<div class="cover" id="cover" role="button" tabindex="0" aria-label="Simran and Ashutosh. Tap to open the invitation">
+  <div class="art" id="openArt">
+    <div id="mandala">
+      <img class="ring" id="r5" src="assets/open/ring5.webp?v=34" alt="" style="left:-33.7296%;top:2.7437%;width:167.4074%;transform-origin:50% 50%">
+      <img class="ring" id="r4" src="assets/open/ring4.webp?v=34" alt="" style="left:-21.6926%;top:9.5146%;width:143.3333%;transform-origin:50% 50%">
+      <img class="ring" id="r3" src="assets/open/ring3.webp?v=34" alt="" style="left:-12.4333%;top:14.7229%;width:124.8148%;transform-origin:50% 50%">
+      <img class="ring" id="r2" src="assets/open/ring2.webp?v=34" alt="" style="left:-3.1741%;top:19.9312%;width:106.2963%;transform-origin:50% 50%">
+      <img class="ring" id="r1" src="assets/open/ring1.webp?v=34" alt="" style="left:9.7889%;top:27.2229%;width:80.3704%;transform-origin:50% 50%">
+    </div>
+    <div class="glow" id="glow"></div>
+    <img class="full" id="plaque" src="assets/open/plaque.webp?v=31" alt="">
+    <img class="full" id="oarch" src="assets/open/arch.webp?v=24" alt="">
+    <img class="full" id="oframe" src="assets/frame.webp" alt="">
+  </div>
+</div>
+
+<div class="petals" id="petals"></div>
+<button class="music" id="music" aria-label="Play or pause music"><i><b></b><b></b><b></b><b></b></i></button>
+<audio id="bgm" src="music.mp3" loop preload="metadata"></audio>
+<div class="toast" id="toast" role="status"></div>
+
+<main class="page" id="main"></main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script>
+const WEDDING = '2027-02-02T18:00:00+05:30';   /* Baraat */
+const RSVP_PHONE = '919816130083';
+const MAPS = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent('Buthan, Loharli, Dhatwal, Hamirpur, Himachal Pradesh');
+
+/* depth: how far behind the arch each layer sits (1 = the sky, far away). s: its size while seen through the mandala's circle */
+const DEPTH = {sky: [1, 1.05], sun: [.92, 1.07], clouds: [.8, 1.1], peaks: [.62, 1.16], mist: [.5, 1.18], scene: [.38, 1.26], people: [.22, 1.32], front: [.12, 1.4]};   /* s > 1: page 1 starts close up in the circle and settles back, nearer layers travel more */
+const CARD_D = 0;   /* the paper text cards stay fixed to the arch: only the scenery moves */
+const PANEL_D = .04;   /* photo panels fill the arch window: they sit behind the arch and barely move */
+const PAGES = [
+  {id: '01-title',   label: 'Simran & Ashutosh', layers: 'sky sun clouds peaks mist scene front',
+   cards: [['01-title-c0', 24.444, 17.968, 50.648, 'Simran & Ashutosh'], ['01-title-c1', 34.63, 35.625, 30.926], ['01-title-c2', 31.296, 38.229, 37.407]],
+   /* [layer, depth, opening scale]: back to front; the arch and name cards are page 1's own (opening) */
+   stack: [['sky', 0, 1.05], ['clouds', .8, 1.1], ['sun', .92, 1.07], ['mountains', .62, 1.16], ['hills', .5, 1.18], ['scene', .38, 1.26],
+           ['people', .22, 1.32], ['animals', .17, 1.34], ['front', .12, 1.4]], fixed: ['shade']},
+  {id: '02-invite',  label: 'Invitation', layers: 'sky sun clouds peaks scene',
+   stack: [['sky', 0], ['mountains', .62], ['hills', .5], ['scene', .38]], fixed: ['text', 'arch', 'shade'],
+   cards: [['02-invite-ganesh', 42.685, 13.75, 16.944], ['02-invite-c1', 17.5, 23.49, 67.685, 'Invitation']], live: [
+    {type: 'countdown', x: 31.1, y: 66.7, w: 8.1, h: 4.4, gap: 9.85},
+    {type: 'hit', x: 87.5, y: 2.6, w: 7.5, h: 4.4, label: 'Play or pause music', act: 'music'}]},
+  {id: '04-haldi',   label: 'Rang-e-Haldi', layers: 'sky sun clouds peaks scene front', cards: [['04-haldi-c0', 14.815, 9.635, 70.37, 'Rang-e-Haldi', 'panel']],
+   stack: [['sky', 0], ['sun', .92], ['mountains', .62], ['hills', .5], ['scene', .38], ['people', .26], ['card_back', .30], ['card_couple', .16], ['card_banner', .04]], fixed: ['arch']},
+  {id: '05-mehendi', label: 'Mehfil-e-Mehendi', layers: 'sky sun clouds peaks scene front', cards: [['05-mehendi-c0', 14.815, 10.104, 70.37, 'Mehfil-e-Mehendi', 'panel']],
+   stack: [['sky', 0], ['mountains', .62], ['scene', .38], ['people', .26], ['card_back', .30], ['card_couple', .16], ['card_banner', .04]], fixed: ['arch']},
+  {id: '07-wedding', label: 'The Wedding Chapter', layers: 'sky sun clouds peaks scene front', cards: [['07-wedding-c0', 14.815, 9.948, 70.37, 'The Wedding Chapter', 'panel']],
+   stack: [['sky', 0], ['mountains', .62], ['scene', .38], ['people', .26], ['card_back', .30], ['card_couple', .16], ['card_banner', .04]], fixed: ['arch']},
+  {id: '08-vidai',   label: 'Vidai', layers: 'sky sun clouds peaks scene', cards: [],
+   stack: [['sky', 0], ['card_back', 0], ['couple', .3], ['text', 0], ['mountains', .1], ['hills', .08], ['scene', .06]], fixed: ['arch']},
+  {id: '09-venue',   label: 'Wedding Venue', layers: 'sky sun clouds peaks people front',
+   cards: [['09-venue-pin', 43.611, 25.052, 15.185], ['09-venue-c1', 14.815, 56.615, 70.37, 'Wedding Venue']],
+   stack: [['sky', 0], ['mountains', .62], ['scene', .38], ['people', .22]], fixed: ['card', 'arch'], live: [
+    {type: 'hit', tag: 'a', x: 29, y: 79.56, w: 41.4, h: 4.3, label: 'Open the venue in Google Maps', href: MAPS}]},
+  {id: '10-rsvp',    label: 'RSVP', layers: 'sky sun clouds peaks scene front',
+   cards: [['10-rsvp-c0', 24.444, 22.604, 52.315, 'RSVP'], ['10-rsvp-c1', 25.092, 47.032, 54.352], ['10-rsvp-c2', 28.796, 55.209, 42.315]],
+   stack: [['sky', 0], ['clouds', .35], ['mountains', .62], ['scene', .38], ['people', .26]], fixed: ['card', 'arch'], live: [
+    {type: 'input', x: 30.2, y: 30.9, w: 39.6, h: 3, name: 'guest', ph: 'Your name', label: 'Guest name'},
+    {type: 'input', x: 30.2, y: 37.1, w: 39.6, h: 3, name: 'count', ph: 'e.g. 3', label: 'Number of guests', mode: 'numeric'},
+    {type: 'hit', tag: 'a', x: 34.8, y: 41.7, w: 30.4, h: 3.3, label: 'Confirm attendance on WhatsApp', act: 'rsvp', href: 'https://wa.me/' + RSVP_PHONE},
+    {type: 'hit', tag: 'a', x: 36, y: 53.9, w: 28.8, h: 2.3, label: 'Call 98161 30083', href: 'tel:+919816130083'}]}
+];
+
+(() => {
+  const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const pos = l => `left:${l.x}%;top:${l.y}%;width:${l.w}%;height:${l.h}%`;
+
+  /* ---------- build pages ---------- */
+  const main = $('#main');
+  PAGES.forEach((p, i) => {
+    const lazy = i > 1 ? 'loading="lazy"' : '';
+    /* each page is one flat picture (no stacked copies of the same cutout); page 1 keeps its arch and names apart for the opening */
+    const flat = i ? `assets/flat/${p.id}.webp?v=1` : `assets/flat/${p.id}-scene.webp?v=1`;
+    const dimg = n => `<img class="full${n === 'shade' ? ' shade' : ''}" src="assets/depth2/${p.id}-${n}.webp?v=49" alt="" ${lazy} decoding="async"${n === 'shade' ? ' style="mix-blend-mode:multiply"' : ''}>`;
+    /* full-object depth layers: each moves by its own depth; the shade (multiply), card and arch stay fixed */
+    const layers = p.stack
+      ? p.stack.map(([n, d, s]) => `<div class="ly" data-k="${n}" data-d="${d}"${s ? ` data-s="${s}"` : ''}><div class="px">${dimg(n)}</div></div>`).join('') + (p.fixed || ['shade', 'panel', 'arch']).map(dimg).join('')
+      : `<div class="ly" data-s="1.2"><div class="px"><img class="full" src="${flat}" alt="" ${lazy} decoding="async"></div></div>`;
+    const card = ([src, x, y, w, alt]) =>
+      `<img class="card" src="assets/layers/${src}.webp?v=45" alt="${alt || ''}" style="left:${x}%;top:${y}%;width:${w}%" ${lazy} decoding="async">`;
+    const cards = p.cards.filter(c => c[5] !== 'panel').map(card).join(''), panels = p.cards.filter(c => c[5] === 'panel').map(card).join('');
+    const live = (p.live || []).map(l => {
+      if (l.type === 'countdown')
+        return ['Days', 'Hrs', 'Min', 'Sec'].map((u, k) =>
+          `<div class="live cd" style="${pos({...l, x: l.x + k * l.gap})}" aria-hidden="${k ? 'true' : 'false'}"><b data-cd="${k}">--</b><small>${u}</small></div>`).join('');
+      if (l.type === 'input')
+        return `<input class="live inp" style="${pos(l)}" name="${l.name}" placeholder="${l.ph}" aria-label="${l.label}" ${l.mode ? `inputmode="${l.mode}"` : ''} autocomplete="off">`;
+      const tag = l.tag || 'button';
+      const link = l.href ? ` href="${l.href}"${l.href.startsWith('http') ? ' target="_blank" rel="noopener"' : ''}` : '';
+      const btn = tag === 'button' ? ' type="button" style="background:none;border:0;cursor:pointer;' + pos(l) + '"' : ` style="${pos(l)}"`;
+      return `<${tag} class="live hit"${link}${btn} aria-label="${l.label}"${l.act ? ` data-act="${l.act}"` : ''}></${tag}>`;
+    }).join('');
+    const sec = document.createElement('section');
+    sec.className = 'pg'; sec.id = 'pg' + (i + 1); sec.style.zIndex = 1 + i; sec.setAttribute('aria-label', p.label);
+    sec.innerHTML = `<div class="stage"><div class="fill" style="background-image:url(assets/fill/${p.id}.webp)"></div>
+      <div class="art"><div class="cam">
+        <div class="scene">${layers}</div>
+        ${i ? '' : `<img class="full arch" src="assets/depth2/${p.id}-arch.webp?v=28" alt="" decoding="async">`}
+        <div class="ly cards"><div class="px">${i ? '' : cards}${p.cards.filter(c => c[0].includes('pin')).map(card).join('')}${p.title ? `<div class="ptitle" style="top:${p.title.y}%">${p.title.text}</div>` : ''}${live}</div></div>
+        <div class="blr" style="background-image:url(assets/fill/${p.id}.webp)"></div>
+      </div></div><div class="veil"></div></div>`;
+    main.append(sec);
+  });
+
+  /* ---------- countdown ---------- */
+  const target = new Date(WEDDING).getTime();
+  const cells = $$('[data-cd]');
+  const tick = () => {
+    let s = Math.max(0, Math.floor((target - Date.now()) / 1000));
+    const v = [Math.floor(s / 86400), Math.floor(s % 86400 / 3600), Math.floor(s % 3600 / 60), s % 60];
+    cells.forEach(c => c.textContent = String(v[c.dataset.cd]).padStart(2, '0'));
+    cells[0] && cells[0].closest('.cd').setAttribute('aria-label', `${v[0]} days to the wedding`);
+  };
+  tick(); setInterval(tick, 1000);
+
+  /* ---------- RSVP: opens WhatsApp with the message filled in ---------- */
+  const toast = msg => { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); setTimeout(() => t.classList.remove('on'), 2400); };
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-act]'); if (!b) return;
+    if (b.dataset.act === 'music') return toggleMusic();
+    if (!$('input[name=guest]').value.trim()) { e.preventDefault(); $('input[name=guest]').focus(); toast('Please enter your name'); }
+  });
+  const rsvpLink = () => {
+    const a = $('[data-act=rsvp]'), name = $('input[name=guest]').value.trim(), n = $('input[name=count]').value.trim();
+    const msg = `Namaste! ${name} will attend the wedding of Simran & Ashutosh` + (n ? ` (${n} guest${n === '1' ? '' : 's'}).` : '.');
+    a.href = `https://wa.me/${RSVP_PHONE}?text=${encodeURIComponent(msg)}`;
+  };
+  $$('.inp').forEach(i => i.addEventListener('input', rsvpLink));
+
+  /* ---------- music ---------- */
+  const audio = $('#bgm'), mBtn = $('#music');
+  let wantMusic = false;
+  const play = () => audio.play().then(() => mBtn.classList.add('playing')).catch(() => {});
+  function showMusic() { if (!wantMusic || audio.error) return; mBtn.classList.add('show'); play(); }
+  function startMusic() { wantMusic = true; if (audio.readyState >= 1) showMusic(); }
+  function toggleMusic() { if (audio.paused) play(); else { audio.pause(); mBtn.classList.remove('playing'); } }
+  audio.addEventListener('loadedmetadata', showMusic);
+  audio.addEventListener('error', () => mBtn.classList.remove('show'));
+  mBtn.addEventListener('click', toggleMusic);
+
+  function petals() {
+    if (reduce) return;
+    const cols = ['#E9A23B', '#C8384A', '#E58FA0', '#F2C14E'], box = $('#petals');
+    for (let i = 0; i < 12; i++) {
+      const p = document.createElement('span'); p.className = 'petal';
+      const side = i % 2 ? 88 + Math.random() * 9 : 1 + Math.random() * 9;
+      p.style.cssText = `left:${side}%;background:${cols[i % 4]};--d:${9 + Math.random() * 8}s;--dl:${-Math.random() * 14}s;--sx:${.4 + Math.random() * .9}cqh;scale:${.7 + Math.random() * .6}`;
+      box.append(p);
+    }
+  }
+
+  const cover = $('#cover'), pg1 = $('#pg1');
+  const unlock = () => { cover.remove(); pg1.classList.add('open'); document.documentElement.classList.remove('locked'); };
+  if (!window.gsap) { $('#openArt').style.opacity = 1; cover.addEventListener('click', () => { unlock(); startMusic(); petals(); }, {once: true}); return; }
+  gsap.registerPlugin(ScrollTrigger);
+  ScrollTrigger.config({ignoreMobileResize: true});
+
+  /* ---------- idle life inside every scene ---------- */
+  if (!reduce) {
+    $$('img[src*="venue-pin"]').forEach(p => gsap.to(p, {y: '-6%', duration: 1.1, ease: 'sine.inOut', yoyo: true, repeat: -1}));
+  }
+
+  /* ---------- parallax: finger / mouse / phone tilt + scroll move each depth by its own amount ---------- */
+  const pages = $$('.pg').map(sec => ({sec, art: sec.querySelector('.art'), on: false, p: 0, ps: 0,
+    lys: [...sec.querySelectorAll('.ly')].map(l => ({px: l.firstElementChild, d: +l.dataset.d, drift: {clouds: .016, mist: .012, hills: .008}[l.dataset.k] || 0}))}));
+  const look = {x: 0, y: 0, tx: 0, ty: 0, src: null};
+  const AX = .03, AY = .018, AS = .05;    /* of the card's width / width / height, for the farthest layer */
+  addEventListener('pointermove', e => {
+    if (e.pointerType !== 'mouse') return;
+    look.src = 'mouse'; look.tx = e.clientX / innerWidth * 2 - 1; look.ty = e.clientY / innerHeight * 2 - 1;
+  });
+  const tilt = e => {
+    if (e.gamma == null) return;
+    look.src = 'tilt'; look.tx = gsap.utils.clamp(-1, 1, e.gamma / 22); look.ty = gsap.utils.clamp(-1, 1, (e.beta - 45) / 22);
+  };
+  addEventListener('deviceorientation', tilt);
+  function askTilt() {   /* iOS asks once, from a tap */
+    const D = window.DeviceOrientationEvent;
+    if (D && typeof D.requestPermission === 'function') D.requestPermission().catch(() => {});
+  }
+  let parallaxOn = PAGES.some(p => p.stack);   /* only pages built from depth layers move; flat pages have no depth */
+  if (!reduce) gsap.ticker.add((time, dt) => {
+    if (!parallaxOn) return;
+    const k = 1 - Math.pow(.03, dt / 1000);
+    if (look.src !== 'mouse' && look.src !== 'tilt') { look.tx = Math.sin(time * .35) * .6; look.ty = Math.cos(time * .27) * .4; }
+    look.x += (look.tx - look.x) * k; look.y += (look.ty - look.y) * k;
+    for (const P of pages) {
+      if (!P.on) continue;
+      P.ps += (P.p - P.ps) * k;
+      const w = P.art.clientWidth, h = P.art.clientHeight;
+      for (const L of P.lys) {
+        if (!L.d) continue;
+        const x = look.x * L.d * AX * w + (L.drift && Math.sin(time * .22 + L.d * 9) * L.drift * w), y = look.y * L.d * AY * w + (P.ps - .5) * L.d * AS * h;
+        if (Math.abs(x - (L.x || 0)) + Math.abs(y - (L.y || 0)) < .08) continue;   /* no change worth a repaint */
+        L.x = x; L.y = y; L.px.style.transform = `translate3d(${x.toFixed(2)}px,${y.toFixed(2)}px,0)`;
+      }
+    }
+  });
+
+  /* ---------- opening: rings turn slowly, a finger spins them, a tap opens ---------- */
+  const rings = ['#r1', '#r2', '#r3', '#r4', '#r5'].map(s => $(s)), NR = rings.length;   /* front to back; each turns about the mandala centre (inline transform-origin) */
+  const p1layers = [...pg1.querySelectorAll('.ly:not(.cards)')], p1arch = [...pg1.querySelectorAll('.arch, .shade')], p1cards = pg1.querySelector('.cards');   /* the border's shade comes in with the border */
+  p1layers.forEach(l => gsap.set(l, {scale: +l.dataset.s}));
+  gsap.set(p1arch, {opacity: 0}); gsap.set(p1cards, {opacity: 0, y: '3%'});
+  const p1scene = pg1.querySelector('.scene');
+  gsap.set(p1scene, {'--r': 21.5});
+  /* show the flower only once its paper and page 1's first layers are ready, so nothing appears piece by piece */
+  const firstImgs = [...$$('#openArt img'), ...pg1.querySelectorAll('img')];
+  const ready = Promise.all(firstImgs.map(im => (im.complete ? Promise.resolve() : new Promise(r => { im.onload = im.onerror = r; })).then(() => im.decode && im.decode().catch(() => {}))));
+  Promise.race([ready, new Promise(r => setTimeout(r, 6000))]).then(() => {
+    gsap.set('#openArt', {opacity: 1});
+    if (opened) return;   /* tapped before the cover was ready: no intro, no "tap me" pulse */
+    gsap.from('#mandala', {scale: .9, opacity: 0, duration: 1.2, ease: 'power3.out', transformOrigin: '50% 49.827%'});
+    gsap.from(['#oarch', '#oframe'], {opacity: 0, duration: .8});
+    gsap.from('#plaque', {opacity: 0, y: '6%', duration: 1, delay: .7, ease: 'power3.out'});
+    if (reduce) return;
+    /* idle: the paper flower breathes, the plaque swells softly with a warm glow behind it: "tap me" */
+    idleTweens.push(
+      gsap.to('#mandala', {scale: 1.012, duration: 2.6, ease: 'sine.inOut', yoyo: true, repeat: -1, transformOrigin: '50% 49.827%', delay: 1.2}),
+      gsap.to('#plaque', {scale: 1.018, duration: 1.3, ease: 'sine.inOut', yoyo: true, repeat: -1, delay: 1.7}),
+      gsap.fromTo('#glow', {opacity: 0}, {opacity: .55, duration: 1.3, ease: 'sine.inOut', yoyo: true, repeat: -1, delay: 1.7}));
+  });
+  const idleTweens = [];
+
+  /* turn speed (deg/s) and finger spin share per ring; the mandala has no parallax (user, 2026-12-11) */
+  const idle = [5, -4.2, 2.8, -2, 1.2], dragK = [1, -.8, .6, -.45, .3], ang = idle.map(() => 0);
+  let vel = 0, opened = false;
+  const setRot = rings.map(r => gsap.quickSetter(r, 'rotation', 'deg'));
+  const openArt = $('#openArt');
+  const spin = (t, dt) => {
+    const s = dt / 1000; vel *= Math.pow(.04, s);
+    for (let i = 0; i < NR; i++) {
+      ang[i] += (reduce ? 0 : idle[i] * s) + vel * dragK[i] * s; setRot[i](ang[i]);
+    }
+  };
+  gsap.ticker.add(spin);
+  const centre = () => { const b = openArt.getBoundingClientRect(); return [b.left + b.width * .5, b.top + b.height * .49827]; };
+  let down = null, last = null;
+  cover.addEventListener('pointerdown', e => {
+    if (opened) return;
+    const [cx, cy] = centre();
+    down = {x: e.clientX, y: e.clientY, t: performance.now()};
+    last = {a: Math.atan2(e.clientY - cy, e.clientX - cx), t: performance.now()};
+    cover.setPointerCapture(e.pointerId);
+  });
+  cover.addEventListener('pointermove', e => {
+    if (!down || opened) return;
+    const [cx, cy] = centre(), a = Math.atan2(e.clientY - cy, e.clientX - cx), now = performance.now();
+    let d = (a - last.a) * 180 / Math.PI; if (d > 180) d -= 360; if (d < -180) d += 360;
+    for (let i = 0; i < NR; i++) ang[i] += d * dragK[i];
+    vel = gsap.utils.clamp(-900, 900, d / Math.max(now - last.t, 8) * 1000);
+    last = {a, t: now};
+  });
+  cover.addEventListener('pointerup', e => {
+    if (!down || opened) return;
+    const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y), quick = performance.now() - down.t < 450;
+    down = null;
+    if (moved < 10 && quick) open();
+  });
+  cover.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
+
+  /* the flower spins open, the circle grows, and each depth of page 1 flies to its place */
+  function open() {
+    if (opened) return; opened = true;
+    startMusic();
+    gsap.ticker.remove(spin);
+    idleTweens.forEach(t => t.kill());
+    /* stop the cover's own fade-in too, so nothing fights the fade-out and the plaque never comes back */
+    gsap.killTweensOf(['#plaque', '#glow', '#mandala', '#oarch', '#oframe']);
+    gsap.set('#plaque', {pointerEvents: 'none'});
+    const tl = gsap.timeline({onComplete: () => { unlock(); ScrollTrigger.refresh(); petals(); addEventListener('touchend', askTilt, {once: true}); pages.forEach((_, i) => setTimeout(() => warm(i), 300 * i)); }});
+    /* the plaque is pressed like a paper button, flashes warm, then sinks away */
+    tl.to('#plaque', {scale: .95, duration: .12, ease: 'power2.out'}, 0)
+      .to('#glow', {opacity: .9, duration: .12, ease: 'power2.out'}, 0)
+      .to('#plaque', {scale: 1.06, y: '5%', opacity: 0, duration: .55, ease: 'power2.in'}, .12)
+      .to('#glow', {opacity: 0, duration: .5}, .15)
+      .to('#mandala', {scale: 1, opacity: 1, duration: .3, ease: 'power2.out'}, 0)
+      .to(['#oarch', '#oframe'], {opacity: 1, duration: .3, ease: 'none'}, 0);
+    rings.slice().reverse().forEach((r, k) => {           /* outer ring first */
+      const i = NR - 1 - k, dir = i % 2 ? -1 : 1;
+      tl.to(r, {rotation: ang[i] + dir * (160 - i * 20), scale: [6.2, 4.6, 3.6, 2.9, 2.4][i], x: 0, y: 0, duration: 1.5, ease: 'power3.in',
+               /* the window onto page 1 is ring 1's hole: it grows with it, so its edge is always hidden by paper */
+               onUpdate: i ? null : () => p1scene.style.setProperty('--r', 21.5 * gsap.getProperty(r, 'scale'))}, k * .1)
+        .to(r, {opacity: 0, duration: .3, ease: 'none'}, k * .1 + 1.3);
+    });
+    tl.to(p1arch, {opacity: 1, duration: .35, ease: 'none'}, .25).to('#oarch', {opacity: 0, duration: .35, ease: 'none'}, .45);
+    p1layers.forEach((l, i) => tl.to(l, {scale: 1, duration: 2.4, ease: 'power3.inOut'}, .3 + (p1layers.length - i) * .03));
+    tl
+      .to('#oframe', {opacity: 0, duration: .4, ease: 'none'}, 2.5)
+      .to(p1cards, {opacity: 1, y: 0, duration: 1, ease: 'power3.out'}, 2.3)
+      .from([...p1cards.querySelectorAll('.card')], {opacity: 0, y: '4%', stagger: .18, duration: 1, ease: 'power3.out'}, 2.3);
+  }
+
+  /* the next page's images load and decode before it slides in, so nothing pops in */
+  function warm(i) {
+    const P = pages[i]; if (!P || P.warm) return; P.warm = true;
+    P.sec.querySelectorAll('img').forEach(im => { im.loading = 'eager'; im.decode && im.decode().catch(() => {}); });
+  }
+  /* ---------- pages: plain native scrolling; only cheap opacity is scrubbed ----------
+     live: parallax runs and its layers sit on the GPU, from the moment it enters until the next page covers it
+     vis:  drawn at all, from a screen before it arrives until a whole page after it is covered,
+           so even a fast flick never reaches a page that is not drawn yet */
+  pages.forEach((P, i) => {
+    const {sec} = P, next = pages[i + 1], after = pages[i + 2];
+    ScrollTrigger.create({trigger: sec, start: 'top bottom', endTrigger: next ? next.sec : sec, end: next ? 'top top' : 'bottom top',
+      onToggle: s => { P.on = s.isActive; sec.classList.toggle('act', P.on); if (P.on) warm(i + 1); },
+      onUpdate: s => P.p = s.progress, onRefresh: s => { P.p = s.progress; if (!P.on) P.ps = P.p; }});
+    ScrollTrigger.create({trigger: sec, start: 'top bottom+=100%', endTrigger: after ? after.sec : sec, end: after ? 'top top' : 'bottom top',
+      onToggle: s => sec.classList.toggle('vis', s.isActive)});
+    const cam = sec.querySelector('.cam');
+    if (i > 0 && !reduce) {   /* arrival: camera settles and scenery rises; from halfway in, each cutout drops in blurred, one by one, and sets down */
+      const isCut = l => /^(card_couple|card_banner|couple|text)/.test(l.dataset.k || '');   /* the card's back stays with the scenery, so the page is never blank */
+      const scenery = [...sec.querySelectorAll('.scene > .ly')].filter(l => !isCut(l));
+      const els = [...sec.querySelectorAll('.scene > .ly')].filter(isCut)
+        .concat([...sec.querySelectorAll('.scene > img[src*="-text."], .scene > img[src*="-card."], .cards .card, .ptitle, .live.cd, .live.inp')]);
+      const big = el => el.classList.contains('ly') || el.tagName === 'IMG' && !el.classList.contains('card') || parseFloat(el.style.width) > 50;
+      gsap.set(cam, {transformOrigin: '50% 55%'});
+      const tl = gsap.timeline({paused: true})
+        .fromTo(cam, {scale: 1.07}, {scale: 1, duration: 1.8, ease: 'power4.out'}, 0)
+        .fromTo(scenery, {yPercent: 3}, {yPercent: 0, duration: 1.4, ease: 'power3.out'}, .1);
+      const cuts = gsap.timeline({paused: true, onComplete: () => gsap.set(els, {clearProps: 'filter'})});
+      let at = 0;
+      els.forEach(el => {   /* lifted toward you, soft and see-through, then dropped into place with a small settle */
+        const b = big(el);
+        cuts.fromTo(el, {y: b ? '2%' : 11, scale: b ? 1.04 : 1.06, rotation: b ? 0 : -.75},
+          {y: 0, scale: 1, rotation: 0, duration: b ? 1.1 : .85, ease: 'back.out(1.3)', force3D: true}, at)
+          .fromTo(el, {autoAlpha: 0, filter: `blur(${b ? 8 : 6}px)`}, {autoAlpha: 1, filter: 'blur(0px)', duration: b ? .8 : .6, ease: 'power2.out'}, at);
+        at += b ? .38 : .16;
+      });
+      tl.progress(0).pause(); cuts.progress(0).pause();
+      ScrollTrigger.create({trigger: sec, start: 'top 85%', onEnter: () => tl.play(), onLeaveBack: () => tl.reverse()});
+      ScrollTrigger.create({trigger: sec, start: 'top 50%', onEnter: () => cuts.play(), onLeaveBack: () => cuts.reverse()});   /* halfway in */
+    }
+    if (next) gsap.timeline({scrollTrigger: {trigger: next.sec, start: 'top bottom', end: 'top top', scrub: true}, defaults: {ease: 'none'}})   /* leaving: sinks back, blurs and darkens */
+      .to(sec.querySelector('.veil'), {opacity: .3, duration: 1}, 0)
+      .fromTo(sec.querySelector('.blr'), {opacity: 0}, {opacity: reduce ? 0 : .45, immediateRender: false, duration: 1}, 0)
+      .fromTo(cam, {scale: 1}, {scale: reduce ? 1 : .94, transformOrigin: '50% 55%', force3D: true, immediateRender: false, duration: 1}, 0);
+  });
+  pages[0].on = true; pages[0].sec.classList.add('vis', 'act'); warm(1);
+
+  /* ---------- a mouse wheel moves in notches: glide to each new position instead of jumping ---------- */
+  if (!reduce) {
+    let target = 0, cur = 0, gliding = false, setY = 0;
+    addEventListener('wheel', e => {
+      if (e.ctrlKey || document.documentElement.classList.contains('locked')) return;
+      e.preventDefault();
+      if (!gliding) { cur = target = setY = scrollY; gliding = true; }
+      const dy = e.deltaY * (e.deltaMode === 1 ? 40 : e.deltaMode === 2 ? innerHeight : 1);
+      target = gsap.utils.clamp(0, document.documentElement.scrollHeight - innerHeight, target + dy);
+    }, {passive: false});
+    gsap.ticker.add((t, dt) => {
+      if (!gliding) return;
+      if (Math.abs(scrollY - setY) > 2) { gliding = false; return; }   /* scrollbar, keys or touch took over */
+      cur += (target - cur) * (1 - Math.pow(.002, dt / 1000));
+      if (Math.abs(target - cur) < .5) { cur = target; gliding = false; }
+      scrollTo(0, cur); setY = scrollY;
+    });
+  }
+})();
+</script>
+</body>
+</html>

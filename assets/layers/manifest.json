@@ -1,0 +1,140 @@
+{
+ "01-title": {
+  "clean": "01-title-clean.webp",
+  "cards": [
+   {
+    "src": "01-title-c0.webp",
+    "x": 26.111,
+    "y": 18.906,
+    "w": 47.315,
+    "h": 15.573
+   },
+   {
+    "src": "01-title-c1.webp",
+    "x": 34.63,
+    "y": 35.625,
+    "w": 30.926,
+    "h": 1.927
+   },
+   {
+    "src": "01-title-c2.webp",
+    "x": 31.296,
+    "y": 38.229,
+    "w": 37.407,
+    "h": 1.875
+   }
+  ]
+ },
+ "02-invite": {
+  "clean": "02-invite-clean.webp",
+  "cards": [
+   {
+    "src": "02-invite-ganesh.webp",
+    "x": 42.685,
+    "y": 13.75,
+    "w": 16.944,
+    "h": 9.948
+   },
+   {
+    "src": "02-invite-c1.webp",
+    "x": 17.5,
+    "y": 23.49,
+    "w": 67.685,
+    "h": 54.271
+   }
+  ]
+ },
+ "04-haldi": {
+  "clean": "04-haldi-clean.webp",
+  "cards": [
+   {
+    "src": "04-haldi-c0.webp",
+    "x": 14.815,
+    "y": 9.635,
+    "w": 70.37,
+    "h": 53.75
+   }
+  ]
+ },
+ "05-mehendi": {
+  "clean": "05-mehendi-clean.webp",
+  "cards": [
+   {
+    "src": "05-mehendi-c0.webp",
+    "x": 14.815,
+    "y": 10.104,
+    "w": 70.37,
+    "h": 55.469
+   }
+  ]
+ },
+ "07-wedding": {
+  "clean": "07-wedding-plate.webp",
+  "cards": [
+   {
+    "src": "07-wedding-c0.webp",
+    "x": 14.815,
+    "y": 9.948,
+    "w": 70.37,
+    "h": 52.604
+   }
+  ]
+ },
+ "08-vidai": {
+  "clean": "08-vidai-plate.webp",
+  "cards": [
+   {
+    "src": "08-vidai-c0.webp",
+    "x": 14.815,
+    "y": 10.521,
+    "w": 70.37,
+    "h": 62.917
+   }
+  ]
+ },
+ "09-venue": {
+  "clean": "09-venue-clean.webp",
+  "cards": [
+   {
+    "src": "09-venue-pin.webp",
+    "x": 45.0,
+    "y": 26.302,
+    "w": 11.574,
+    "h": 8.854
+   },
+   {
+    "src": "09-venue-c1.webp",
+    "x": 14.815,
+    "y": 48.958,
+    "w": 70.37,
+    "h": 32.084
+   }
+  ]
+ },
+ "10-rsvp": {
+  "clean": "10-rsvp-clean.webp",
+  "cards": [
+   {
+    "src": "10-rsvp-c0.webp",
+    "x": 24.444,
+    "y": 22.604,
+    "w": 52.315,
+    "h": 25.469
+   },
+   {
+    "src": "10-rsvp-c1.webp",
+    "x": 26.759,
+    "y": 47.969,
+    "w": 51.019,
+    "h": 7.708
+   },
+   {
+    "src": "10-rsvp-c2.webp",
+    "x": 30.463,
+    "y": 56.146,
+    "w": 38.981,
+    "h": 1.771
+   }
+  ]
+ }
+}
