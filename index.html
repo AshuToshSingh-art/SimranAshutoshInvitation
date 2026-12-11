@@ -40,7 +40,7 @@ img{display:block;user-select:none;-webkit-user-drag:none}
 .full{position:absolute;inset:0;width:100%;height:100%}
 /* depth layers: .ly scales for the opening, .px moves for parallax, the img keeps its own idle motion */
 .ly,.px{position:absolute;inset:0;transform-origin:50% 49.01%;pointer-events:none}
-.pg.act .px{will-change:transform}
+.pg .px{will-change:transform}   /* GPU mode set once and kept (switching it per page made Android redraw and flicker) */
 .card[src*="venue-pin"]{will-change:transform}
 .pg:not(.vis) .stage{visibility:hidden}   /* covered or not reached yet: nothing to draw */
 .card{position:absolute;height:auto}
