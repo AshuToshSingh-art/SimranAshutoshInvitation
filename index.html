@@ -408,14 +408,16 @@ const PAGES = [
   }
   /* ---------- pages: plain native scrolling; only cheap opacity is scrubbed ----------
      live: parallax runs and its layers sit on the GPU, from the moment it enters until the next page covers it
-     vis:  drawn at all, from a screen before it arrives until a whole page after it is covered,
-           so even a fast flick never reaches a page that is not drawn yet */
+     vis:  drawn at all, from a screen before it arrives until the next page has covered it for 30% of a screen,
+           so a fast flick never reaches a page that is not drawn yet, scrolling back has a lead to redraw it,
+           and a hidden page under the current one never holds the phone's GPU memory
+           (keeping it drawn longer put 4 pages, ~520 MB of layers, on the GPU at once: Android dropped tiles and flickered) */
   pages.forEach((P, i) => {
-    const {sec} = P, next = pages[i + 1], after = pages[i + 2];
+    const {sec} = P, next = pages[i + 1];
     ScrollTrigger.create({trigger: sec, start: 'top bottom', endTrigger: next ? next.sec : sec, end: next ? 'top top' : 'bottom top',
       onToggle: s => { P.on = s.isActive; sec.classList.toggle('act', P.on); if (P.on) warm(i + 1); },
       onUpdate: s => P.p = s.progress, onRefresh: s => { P.p = s.progress; if (!P.on) P.ps = P.p; }});
-    ScrollTrigger.create({trigger: sec, start: 'top bottom+=100%', endTrigger: after ? after.sec : sec, end: after ? 'top top' : 'bottom top',
+    ScrollTrigger.create({trigger: sec, start: 'top bottom+=100%', endTrigger: next ? next.sec : sec, end: next ? 'top -30%' : 'bottom top',
       onToggle: s => sec.classList.toggle('vis', s.isActive)});
     const cam = sec.querySelector('.cam');
     if (i > 0 && !reduce) {   /* arrival: camera settles and scenery rises; from halfway in, each cutout drops in blurred, one by one, and sets down */
