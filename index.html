@@ -419,16 +419,15 @@ const PAGES = [
       onUpdate: s => P.p = s.progress, onRefresh: s => { P.p = s.progress; if (!P.on) P.ps = P.p; }});
     ScrollTrigger.create({trigger: sec, start: 'top bottom+=100%', endTrigger: next ? next.sec : sec, end: next ? 'top -30%' : 'bottom top',
       onToggle: s => sec.classList.toggle('vis', s.isActive)});
-    const cam = sec.querySelector('.cam');
-    if (i > 0 && !reduce) {   /* arrival: camera settles and scenery rises; from halfway in, each cutout drops in blurred, one by one, and sets down */
+    /* no camera zoom on arrival or exit: zooming the box that holds every layer made Chrome redraw them all at each new size
+       (69 slow frames per scroll, 12 without it) and is the likeliest source of the Android flicker */
+    if (i > 0 && !reduce) {   /* arrival: scenery rises; from halfway in, each cutout drops in blurred, one by one, and sets down */
       const isCut = l => /^(card_couple|card_banner|couple|text)/.test(l.dataset.k || '');   /* the card's back stays with the scenery, so the page is never blank */
       const scenery = [...sec.querySelectorAll('.scene > .ly')].filter(l => !isCut(l));
       const els = [...sec.querySelectorAll('.scene > .ly')].filter(isCut)
         .concat([...sec.querySelectorAll('.scene > img[src*="-text."], .scene > img[src*="-card."], .cards .card, .ptitle, .live.cd, .live.inp')]);
       const big = el => el.classList.contains('ly') || el.tagName === 'IMG' && !el.classList.contains('card') || parseFloat(el.style.width) > 50;
-      gsap.set(cam, {transformOrigin: '50% 55%'});
       const tl = gsap.timeline({paused: true})
-        .fromTo(cam, {scale: 1.07}, {scale: 1, duration: 1.8, ease: 'power4.out'}, 0)
         .fromTo(scenery, {yPercent: 3}, {yPercent: 0, duration: 1.4, ease: 'power3.out'}, .1);
       const cuts = gsap.timeline({paused: true, onComplete: () => gsap.set(els, {clearProps: 'filter'})});
       let at = 0;
@@ -443,10 +442,9 @@ const PAGES = [
       ScrollTrigger.create({trigger: sec, start: 'top 85%', onEnter: () => tl.play(), onLeaveBack: () => tl.reverse()});
       ScrollTrigger.create({trigger: sec, start: 'top 50%', onEnter: () => cuts.play(), onLeaveBack: () => cuts.reverse()});   /* halfway in */
     }
-    if (next) gsap.timeline({scrollTrigger: {trigger: next.sec, start: 'top bottom', end: 'top top', scrub: true}, defaults: {ease: 'none'}})   /* leaving: sinks back, blurs and darkens */
+    if (next) gsap.timeline({scrollTrigger: {trigger: next.sec, start: 'top bottom', end: 'top top', scrub: true}, defaults: {ease: 'none'}})   /* leaving: blurs and darkens */
       .to(sec.querySelector('.veil'), {opacity: .3, duration: 1}, 0)
-      .fromTo(sec.querySelector('.blr'), {opacity: 0}, {opacity: reduce ? 0 : .45, immediateRender: false, duration: 1}, 0)
-      .fromTo(cam, {scale: 1}, {scale: reduce ? 1 : .94, transformOrigin: '50% 55%', force3D: true, immediateRender: false, duration: 1}, 0);
+      .fromTo(sec.querySelector('.blr'), {opacity: 0}, {opacity: reduce ? 0 : .45, immediateRender: false, duration: 1}, 0);
   });
   pages[0].on = true; pages[0].sec.classList.add('vis', 'act'); warm(1);
 
