@@ -98,6 +98,17 @@ img{display:block;user-select:none;-webkit-user-drag:none}
 @keyframes fall{0%{transform:translate(0,-5cqh) rotate(0)}25%{transform:translate(var(--sx),24cqh) rotate(110deg)}50%{transform:translate(0,52cqh) rotate(220deg)}75%{transform:translate(calc(var(--sx)*-1),80cqh) rotate(320deg)}100%{transform:translate(0,110cqh) rotate(430deg)}}
 .toast{position:fixed;left:50%;bottom:80px;translate:-50% 0;z-index:120;background:#FFF5E1;color:var(--maroon);font:600 16px 'Cormorant Garamond',serif;padding:10px 18px;border-radius:999px;box-shadow:0 8px 24px rgba(0,0,0,.35);opacity:0;transition:opacity .3s;pointer-events:none}
 .toast.on{opacity:1}
+
+/* ---------- canvas mode: one WebGL canvas draws every page's artwork; only text, inputs and links stay HTML ---------- */
+#gl{position:fixed;left:0;top:0;width:100%;height:100vh;height:100lvh;z-index:0;pointer-events:none;display:none}
+.gl #gl{display:block}
+.gl .page{position:relative;z-index:1}
+.gl .stage{background:none;box-shadow:none}
+#ovl{position:fixed;inset:0;z-index:50;pointer-events:none;overflow:hidden;display:none}
+.gl #ovl{display:block}
+.ov{position:absolute;left:0;top:0;container-type:inline-size;display:none;transform-origin:0 0}
+.ov.on{display:block}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}.petals{display:none}}
 </style>
 </head>
@@ -125,10 +136,13 @@ img{display:block;user-select:none;-webkit-user-drag:none}
 <audio id="bgm" src="music.mp3" loop preload="metadata"></audio>
 <div class="toast" id="toast" role="status"></div>
 
+<canvas id="gl" aria-hidden="true"></canvas>
 <main class="page" id="main"></main>
+<div id="ovl"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/pixi.js@8.22.0/dist/pixi.min.js"></script>
 <script>
 const WEDDING = '2027-02-02T18:00:00+05:30';   /* Baraat */
 const RSVP_PHONE = '919816130083';
@@ -175,6 +189,37 @@ const PAGES = [
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const pos = l => `left:${l.x}%;top:${l.y}%;width:${l.w}%;height:${l.h}%`;
 
+  /* ---------- canvas mode: one WebGL canvas (PixiJS) draws the artwork of every page ----------
+     Chrome on Android kept ~60 full-screen image layers on the GPU and threw tiles away mid-scroll (the flicker).
+     Here each page's pictures become GPU textures we load and free ourselves: only the pages near the one on screen.
+     Without WebGL (or PixiJS) the page falls back to the HTML layers below. */
+  const GL = !!(window.PIXI && window.gsap) && (() => {
+    try { if (sessionStorage.getItem('nogl')) return false; } catch (e) {}
+    try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; }
+  })();
+  if (GL) document.documentElement.classList.add('gl');
+  /* where the artwork sits inside each 1080×1920 layer picture (x, y, w, h): only that part is decoded and sent to the GPU
+     (for the multiply shade: the part that is not pure white, since multiplying by white changes nothing) */
+  const BOX = {"01-title-animals":[434,1512,448,225],"01-title-clouds":[0,238,1080,642],"01-title-front":[131,1534,818,258],"01-title-hills":[106,997,868,367],"01-title-mountains":[147,826,786,285],"01-title-people":[227,1399,563,232],"01-title-scene":[114,1088,852,721],"01-title-sun":[591,863,121,115],"02-invite-hills":[106,1568,798,231],"02-invite-mountains":[98,1475,884,185],"02-invite-scene":[114,1557,852,252],"02-invite-text":[183,252,714,1233],"04-haldi-card_back":[91,117,898,894],"04-haldi-card_banner":[147,853,786,354],"04-haldi-card_couple":[147,298,756,713],"04-haldi-hills":[0,1323,1080,597],"04-haldi-mountains":[0,1177,1080,743],"04-haldi-people":[227,1400,665,356],"04-haldi-scene":[0,1221,1080,404],"04-haldi-sun":[592,1215,118,117],"05-mehendi-card_back":[0,0,1080,1011],"05-mehendi-card_banner":[147,849,786,403],"05-mehendi-card_couple":[147,267,786,744],"05-mehendi-mountains":[0,706,1080,1068],"05-mehendi-people":[145,1396,807,415],"05-mehendi-scene":[0,1284,1080,491],"07-wedding-card_back":[0,0,1080,1011],"07-wedding-card_banner":[159,854,762,362],"07-wedding-card_couple":[147,250,724,761],"07-wedding-mountains":[0,806,1080,968],"07-wedding-people":[123,1266,855,557],"07-wedding-scene":[151,1121,778,653],"08-vidai-card_back":[142,163,796,840],"08-vidai-couple":[196,286,690,766],"08-vidai-hills":[147,1390,786,298],"08-vidai-mountains":[118,1321,847,291],"08-vidai-scene":[121,1504,819,292],"08-vidai-text":[158,994,765,420],"09-venue-card":[171,1041,737,680],"09-venue-people":[82,816,916,995],"09-venue-scene":[0,491,1080,1429],"10-rsvp-card":[151,190,778,970],"10-rsvp-clouds":[313,253,530,124],"10-rsvp-mountains":[90,1065,902,771],"10-rsvp-people":[86,1281,907,555],"10-rsvp-scene":[88,1100,903,734],"01-title-shade":[145,164,809,826],"02-invite-shade":[145,162,795,1450]};
+  /* the arch's clear window (fully transparent): the arch is drawn as four strips around it, never over the middle of the scene */
+  const WIN = {"01-title-arch":[216,452,649,1299],"02-invite-arch":[194,451,692,1310],"04-haldi-arch":[160,569,759,1197],"05-mehendi-arch":[160,569,759,1197],"07-wedding-arch":[160,569,759,1197],"08-vidai-arch":[194,451,692,1317],"09-venue-arch":[206,446,669,1316],"10-rsvp-arch":[163,579,754,1183]};
+  const G = {pages: [], open: false, blurK: 1};
+  /* one drawable picture: plain numbers that GSAP animates and draw() reads (positions in 1080×1920 picture pixels) */
+  const item = (url, crop, o) => ({url, crop, box: crop ? [...crop] : [0, 0, 1080, 1920], d: 0, s: 1, ox: 540, oy: 960,
+    px: 0, py: 0, rise: 0, bob: 0, a: 1, cy: 0, cs: 1, cr: 0, blur: 0, ...o});
+  function glPage(p, i, sec, ov) {
+    const oy = 1920 * (i ? .4901 : .49827), src = n => `assets/depth2/${p.id}-${n}.webp?v=49`;
+    const items = p.stack.map(([n, d, s]) => item(src(n), BOX[p.id + '-' + n], {k: n, layer: true, d: +d || 0, s0: s || 1, oy,
+        drift: {clouds: .016, mist: .012, hills: .008}[n] || 0}))
+      .concat((p.fixed || []).map(n => item(src(n), BOX[p.id + '-' + n], {k: n, fixed: true, blend: n === 'shade' ? 'multiply' : 'normal',
+        win: n === 'arch' ? WIN[p.id + '-arch'] : null})));
+    const arch = i ? null : item(`assets/depth2/${p.id}-arch.webp?v=28`, null, {k: 'arch', fixed: true, win: WIN[p.id + '-arch']});
+    const cards = (i ? p.cards.filter(c => c[0].includes('pin')) : p.cards.filter(c => c[5] !== 'panel'))
+      .map(([s, x, y, w]) => item(`assets/layers/${s}.webp?v=45`, null, {card: true, pin: s.includes('pin'), at: [x * 10.8, y * 19.2, w * 10.8]}));
+    return {i, sec, stage: sec.firstElementChild, ov, items, arch, cards, all: [...items, arch, ...cards].filter(Boolean),
+      cardsG: {a: 1, y: 0}, blr: {a: 0}, veil: {a: 0}, circ: i ? null : {r: 21.5}, fill: `assets/fill/${p.id}.webp`, vis: !i};
+  }
+
   /* ---------- build pages ---------- */
   const main = $('#main');
   PAGES.forEach((p, i) => {
@@ -202,6 +247,12 @@ const PAGES = [
     }).join('');
     const sec = document.createElement('section');
     sec.className = 'pg'; sec.id = 'pg' + (i + 1); sec.style.zIndex = 1 + i; sec.setAttribute('aria-label', p.label);
+    if (GL) {
+      sec.innerHTML = '<div class="stage"></div>';
+      const ov = document.createElement('div'); ov.className = 'ov';
+      ov.innerHTML = live + (i ? '' : '<h1 class="sr">Simran &amp; Ashutosh</h1>');
+      $('#ovl').append(ov); G.pages.push(glPage(p, i, sec, ov)); main.append(sec); return;
+    }
     sec.innerHTML = `<div class="stage"><div class="fill" style="background-image:url(assets/fill/${p.id}.webp)"></div>
       <div class="art"><div class="cam">
         <div class="scene">${layers}</div>
@@ -260,18 +311,176 @@ const PAGES = [
   }
 
   const cover = $('#cover'), pg1 = $('#pg1');
-  const unlock = () => { cover.remove(); pg1.classList.add('open'); document.documentElement.classList.remove('locked'); };
+  const unlock = () => { cover.remove(); pg1.classList.add('open'); G.open = true; document.documentElement.classList.remove('locked'); };
   if (!window.gsap) { $('#openArt').style.opacity = 1; cover.addEventListener('click', () => { unlock(); startMusic(); petals(); }, {once: true}); return; }
   gsap.registerPlugin(ScrollTrigger);
   ScrollTrigger.config({ignoreMobileResize: true});
 
+  /* ---------- canvas mode: the renderer ---------- */
+  if (GL) {
+    const {Application, Container, Sprite, Graphics, Texture, ImageSource, Rectangle, BlurFilter} = PIXI;
+    const app = new Application(), canvas = $('#gl');
+    const fail = G.fail = () => { try { sessionStorage.setItem('nogl', 1); } catch (e) {} location.reload(); };   /* no WebGL after all: reload as HTML layers */
+    G.init = app.init({canvas, width: canvas.clientWidth || innerWidth, height: canvas.clientHeight || innerHeight,
+      resolution: Math.min(devicePixelRatio || 1, 3), autoDensity: false, antialias: false, background: '#2A0F14',
+      preference: 'webgl', autoStart: false, powerPreference: 'high-performance'}).then(() => {
+      app.ticker.stop();
+      canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); fail(); });
+      new ResizeObserver(() => app.renderer.resize(canvas.clientWidth, canvas.clientHeight)).observe(canvas);
+      /* the page's own soft shadow on the page below, as the old box-shadow (0 -18px 30px, 40%) */
+      const sh = document.createElement('canvas'); sh.width = 1; sh.height = 48;
+      const sx = sh.getContext('2d'), gr = sx.createLinearGradient(0, 0, 0, 48);
+      [[0, 0], [.3, .04], [.6, .13], [.8, .24], [1, .34]].forEach(([o, a]) => gr.addColorStop(o, `rgba(20,5,8,${a})`));
+      sx.fillStyle = gr; sx.fillRect(0, 0, 1, 48);
+      const shadowTex = Texture.from(sh);
+      const rect = c => new Graphics().rect(0, 0, 1, 1).fill(c);
+      const mk = it => {
+        it.c = new Container(); it.p = new Container(); it.sp = new Sprite(Texture.EMPTY); it.sp.visible = false;
+        it.sp.blendMode = it.blend || 'normal'; it.p.addChild(it.sp); it.c.addChild(it.p); return it.c;
+      };
+      G.pages.forEach(P => {
+        const g = P.g = {root: new Container(), shadow: new Sprite(shadowTex), bg: new Sprite(Texture.EMPTY), dark: rect(0x2A0F14),
+          art: new Container(), mask: new Graphics().rect(0, 0, 1080, 1920).fill(0xffffff), warm: new Graphics().rect(0, 0, 1080, 1920).fill(0xEFA97E),
+          scene: new Container(), cardsC: new Container(), blr: new Sprite(Texture.EMPTY), veil: rect(0x1A070B)};
+        g.dark.alpha = .55; g.shadow.visible = P.i > 0; g.warm.visible = !P.i; g.blr.setSize(1080, 1920);
+        P.items.forEach(it => g.scene.addChild(mk(it)));
+        P.cards.forEach(it => g.cardsC.addChild(mk(it)));
+        g.art.addChild(g.warm, g.scene);
+        if (P.arch) g.art.addChild(mk(P.arch));
+        g.art.addChild(g.cardsC, g.blr, g.mask); g.art.mask = g.mask;
+        if (P.circ) { g.circ = new Graphics(); g.art.addChild(g.circ); g.scene.mask = g.circ; }
+        g.root.addChild(g.shadow, g.bg, g.dark, g.art, g.veil); g.root.visible = false;
+        app.stage.addChild(g.root);
+        /* the blurred backdrop: the tiny copy enlarged once with the browser's smooth scaling, then drawn like a background image */
+        const im = new Image();
+        im.onload = () => {
+          const c = document.createElement('canvas'); c.width = 360; c.height = 640;
+          const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(im, 0, 0, 360, 640);
+          P.fillTex = Texture.from(c); g.blr.texture = P.fillTex; g.blr.setSize(1080, 1920); P.bgKey = '';
+        };
+        im.src = P.fill;
+      });
+      G.app = app; G.ok = true;
+    }).catch(fail);
+
+    /* ---------- textures: decoded off the main thread, cut to the artwork, uploaded before they are needed, freed when far away ---------- */
+    const loadItem = async (P, it) => {
+      if (it.tex) return;
+      const blob = await fetch(it.url).then(r => { if (!r.ok) throw r.status; return r.blob(); });
+      const opt = {premultiplyAlpha: 'premultiply'};
+      const bmp = await (it.crop ? createImageBitmap(blob, it.crop[0], it.crop[1], it.crop[2], it.crop[3], opt) : createImageBitmap(blob, opt));
+      if (!P.want || it.tex) { bmp.close(); return; }
+      if (it.card) {   /* a card's size comes from its own picture */
+        const [x, y, w] = it.at; it.box = [x, y, w, w * bmp.height / bmp.width];
+        it.ox = x + w / 2; it.oy = y + it.box[3] / 2;
+      }
+      const source = new ImageSource({resource: bmp, alphaMode: 'premultiplied-alpha', autoGenerateMipmaps: G.mip});
+      it.tex = new Texture({source}); it.bmp = bmp;
+      try { G.app.renderer.texture.initSource(source); } catch (e) {}   /* upload now, not in the middle of a scroll */
+      if (it.win) {   /* the arch: four strips around its clear window */
+        const [x, y, w, h] = it.win;
+        it.strips = [[0, 0, 1080, y], [0, y + h, 1080, 1920 - y - h], [0, y, x, h], [x + w, y, 1080 - x - w, h]].map(([sx, sy, sw, sh]) => {
+          const sp = new Sprite(new Texture({source, frame: new Rectangle(sx, sy, sw, sh)})); sp.position.set(sx, sy); it.p.addChild(sp); return sp;
+        });
+        return;
+      }
+      it.sp.texture = it.tex; it.sp.position.set(it.box[0], it.box[1]); it.sp.setSize(it.box[2], it.box[3]); it.sp.visible = true;
+    };
+    const freeItem = it => {
+      if (!it.tex) return;
+      it.sp.visible = false; it.sp.texture = Texture.EMPTY;
+      if (it.strips) { it.strips.forEach(sp => { sp.texture.destroy(false); sp.destroy(); }); it.strips = null; }
+      it.tex.destroy(true); it.bmp.close(); it.tex = it.bmp = null;
+    };
+    G.load = P => {
+      P.want = true;
+      return P.job || (P.job = (async () => {
+        await G.init;
+        await Promise.all(P.all.map(it => loadItem(P, it).catch(() => {})));   /* decoded in parallel, off the main thread */
+      })().finally(() => { P.job = null; if (!P.want) P.all.forEach(freeItem); }));
+    };
+    G.drop = P => { P.want = false; if (!P.job) P.all.forEach(freeItem); };
+    /* which pages stay on the GPU: phones that report 8 GB of memory keep every page once loaded (~215 MB, never reloaded);
+       others keep two pages either side of the one on screen (~130 MB) and free the rest */
+    G.keepAll = (navigator.deviceMemory || 0) >= 8;
+    G.cur = -1;
+    const residency = () => {
+      let cur = 0;
+      G.pages.forEach((P, j) => { if (P.sec.getBoundingClientRect().top <= 1) cur = j; });
+      if (cur === G.cur) return;
+      G.cur = cur;
+      const near = j => Math.abs(j - cur) <= 2 || G.keepAll;
+      G.pages.map((P, j) => j).sort((a, b) => Math.abs(a - cur) - Math.abs(b - cur) || b - a)   /* nearest first, ahead before behind */
+        .forEach(j => near(j) ? G.load(G.pages[j]) : G.drop(G.pages[j]));
+    };
+
+    /* ---------- every frame: place each drawn page where its (invisible) HTML page is, then draw once ---------- */
+    G.draw = () => {
+      if (!G.ok) return;
+      residency();
+      const pg = G.pages;
+      for (let n = 0; n < pg.length; n++) {
+        const P = pg[n], g = P.g, nx = pg[n + 1];
+        const r = P.vis && P.stage.getBoundingClientRect(), nt = nx && nx.vis ? nx.stage.getBoundingClientRect().top : Infinity;
+        const show = P.vis && nt > r.top + .5;   /* a page the next one covers completely is not drawn at all (its textures stay) */
+        if (g.root.visible !== show) { g.root.visible = show; P.ov.classList.toggle('on', show); }
+        if (!show) continue;
+        const W = r.width, H = r.height;
+        const aw = Math.min(W, H * 1080 / 1920), ah = aw * 1920 / 1080, ax = r.left + (W - aw) / 2, ay = r.top + (H - ah) / 2, k = aw / 1080;
+        G.mip = G.mip || k * app.renderer.resolution < .7;   /* large screens show the pictures smaller: smooth them with mipmaps */
+        /* backdrop around the card: the blurred copy covers the screen, darkened as before */
+        const key = W + 'x' + H;
+        if (P.fillTex && P.bgKey !== key) {
+          P.bgKey = key;
+          const fw = W / H > 360 / 640 ? 360 : 640 * W / H, fh = W / H > 360 / 640 ? 360 * H / W : 640;
+          g.bg.texture = new Texture({source: P.fillTex.source, frame: new Rectangle((360 - fw) / 2, (640 - fh) / 2, fw, fh)});
+        }
+        g.bg.position.set(r.left, r.top); g.bg.setSize(W, H);
+        g.dark.position.set(r.left, r.top); g.dark.scale.set(W, H);
+        g.shadow.position.set(r.left, r.top - 48); g.shadow.setSize(W, 48);
+        g.veil.position.set(r.left, r.top); g.veil.scale.set(W, H); g.veil.alpha = P.veil.a; g.veil.visible = P.veil.a > .001;
+        g.art.position.set(ax, ay); g.art.scale.set(k);
+        g.blr.alpha = P.blr.a; g.blr.visible = P.blr.a > .001;
+        g.cardsC.alpha = P.cardsG.a; g.cardsC.y = P.cardsG.y;
+        if (g.circ) {
+          if (G.open) { g.scene.mask = null; g.circ.destroy(); g.circ = null; g.warm.visible = false; }
+          else if (g.circR !== P.circ.r) { g.circR = P.circ.r; g.circ.clear().circle(540, 1920 * .49827, P.circ.r * 10.8).fill(0xffffff); }
+        }
+        for (const it of P.all) {
+          const c = it.c;
+          c.visible = it.a > .001; if (!c.visible) continue;
+          c.pivot.set(it.ox, it.oy); c.position.set(it.ox, it.oy + it.rise + it.cy + it.bob * it.box[3]);
+          c.scale.set(it.s * it.cs); c.angle = it.cr; c.alpha = it.a;
+          it.p.position.set(it.px, it.py);
+          if (it.blur > .05) {
+            if (!it.bf) { it.bf = new BlurFilter({strength: 0, quality: 4, kernelSize: 7}); c.filters = [it.bf]; }
+            it.bf.strength = it.blur * G.blurK;   /* the same softness as the old CSS blur(8px) */
+          } else if (it.bf) { c.filters = null; it.bf.destroy(); it.bf = null; }
+        }
+        /* the HTML overlay (countdown, inputs, links) sits exactly on the card, and is hidden where the next page covers it */
+        const ov = P.ov;
+        if (P.ovW !== aw) { P.ovW = aw; ov.style.width = aw + 'px'; ov.style.height = ah + 'px'; }
+        ov.style.transform = `translate(${ax}px,${ay}px)`;
+        const cut = Math.max(0, ay + ah - nt);
+        const clip = cut > 0 ? `inset(0 0 ${Math.min(ah, cut)}px 0)` : '';
+        if (P.clip !== clip) { P.clip = clip; ov.style.clipPath = clip; }
+        const dim = P.veil.a > .001 ? `brightness(${(1 - P.veil.a * .95).toFixed(3)})` : '';
+        if (P.dim !== dim) { P.dim = dim; ov.style.filter = dim; }
+      }
+      app.renderer.render(app.stage);
+    };
+  }
+
   /* ---------- idle life inside every scene ---------- */
   if (!reduce) {
-    $$('img[src*="venue-pin"]').forEach(p => gsap.to(p, {y: '-6%', duration: 1.1, ease: 'sine.inOut', yoyo: true, repeat: -1}));
+    if (GL) G.pages.forEach(P => P.cards.filter(c => c.pin).forEach(c => gsap.to(c, {bob: -.06, duration: 1.1, ease: 'sine.inOut', yoyo: true, repeat: -1})));
+    else $$('img[src*="venue-pin"]').forEach(p => gsap.to(p, {y: '-6%', duration: 1.1, ease: 'sine.inOut', yoyo: true, repeat: -1}));
   }
 
   /* ---------- parallax: finger / mouse / phone tilt + scroll move each depth by its own amount ---------- */
-  const pages = $$('.pg').map(sec => ({sec, art: sec.querySelector('.art'), on: false, p: 0, ps: 0,
+  const pages = GL
+    ? G.pages.map(P => Object.assign(P, {on: false, p: 0, ps: 0, lys: P.items.filter(it => it.layer).map(it => ({it, d: it.d, drift: it.drift}))}))
+    : $$('.pg').map(sec => ({sec, art: sec.querySelector('.art'), on: false, p: 0, ps: 0,
     lys: [...sec.querySelectorAll('.ly')].map(l => ({px: l.firstElementChild, d: +l.dataset.d, drift: {clouds: .016, mist: .012, hills: .008}[l.dataset.k] || 0}))}));
   const look = {x: 0, y: 0, tx: 0, ty: 0, src: null};
   const AX = .03, AY = .018, AS = .05;    /* of the card's width / width / height, for the farthest layer */
@@ -297,10 +506,11 @@ const PAGES = [
     for (const P of pages) {
       if (!P.on) continue;
       P.ps += (P.p - P.ps) * k;
-      const w = P.art.clientWidth, h = P.art.clientHeight;
+      const w = GL ? 1080 : P.art.clientWidth, h = GL ? 1920 : P.art.clientHeight;   /* canvas mode works in picture pixels */
       for (const L of P.lys) {
         if (!L.d) continue;
         const x = look.x * L.d * AX * w + (L.drift && Math.sin(time * .22 + L.d * 9) * L.drift * w), y = look.y * L.d * AY * w + (P.ps - .5) * L.d * AS * h;
+        if (GL) { L.it.px = x; L.it.py = y; continue; }
         if (Math.abs(x - (L.x || 0)) + Math.abs(y - (L.y || 0)) < .08) continue;   /* no change worth a repaint */
         L.x = x; L.y = y; L.px.style.transform = `translate3d(${x.toFixed(2)}px,${y.toFixed(2)}px,0)`;
       }
@@ -309,14 +519,19 @@ const PAGES = [
 
   /* ---------- opening: rings turn slowly, a finger spins them, a tap opens ---------- */
   const rings = ['#r1', '#r2', '#r3', '#r4', '#r5'].map(s => $(s)), NR = rings.length;   /* front to back; each turns about the mandala centre (inline transform-origin) */
-  const p1layers = [...pg1.querySelectorAll('.ly:not(.cards)')], p1arch = [...pg1.querySelectorAll('.arch, .shade')], p1cards = pg1.querySelector('.cards');   /* the border's shade comes in with the border */
-  p1layers.forEach(l => gsap.set(l, {scale: +l.dataset.s}));
-  gsap.set(p1arch, {opacity: 0}); gsap.set(p1cards, {opacity: 0, y: '3%'});
+  /* canvas mode animates plain numbers (s = scale, a = opacity) instead of HTML elements */
+  const P0 = GL && G.pages[0], SC = GL ? 's' : 'scale', OP = GL ? 'a' : 'opacity';
+  const p1layers = GL ? P0.items.filter(it => it.layer) : [...pg1.querySelectorAll('.ly:not(.cards)')];
+  const p1arch = GL ? [P0.arch, ...P0.items.filter(it => it.k === 'shade')] : [...pg1.querySelectorAll('.arch, .shade')];   /* the border's shade comes in with the border */
+  const p1cards = GL ? P0.cardsG : pg1.querySelector('.cards');
+  p1layers.forEach(l => gsap.set(l, {[SC]: GL ? l.s0 : +l.dataset.s}));
+  gsap.set(p1arch, {[OP]: 0}); gsap.set(p1cards, GL ? {a: 0, y: 57.6} : {opacity: 0, y: '3%'});
   const p1scene = pg1.querySelector('.scene');
-  gsap.set(p1scene, {'--r': 21.5});
+  if (!GL) gsap.set(p1scene, {'--r': 21.5});
   /* show the flower only once its paper and page 1's first layers are ready, so nothing appears piece by piece */
   const firstImgs = [...$$('#openArt img'), ...pg1.querySelectorAll('img')];
-  const ready = Promise.all(firstImgs.map(im => (im.complete ? Promise.resolve() : new Promise(r => { im.onload = im.onerror = r; })).then(() => im.decode && im.decode().catch(() => {}))));
+  const ready = Promise.all(firstImgs.map(im => (im.complete ? Promise.resolve() : new Promise(r => { im.onload = im.onerror = r; })).then(() => im.decode && im.decode().catch(() => {}))))
+    .then(() => GL && G.init.then(() => G.load(P0)).then(() => { if (!P0.all.some(it => it.tex)) G.fail(); }));   /* pictures could not load: use the HTML layers */
   Promise.race([ready, new Promise(r => setTimeout(r, 6000))]).then(() => {
     gsap.set('#openArt', {opacity: 1});
     if (opened) return;   /* tapped before the cover was ready: no intro, no "tap me" pulse */
@@ -390,20 +605,22 @@ const PAGES = [
       const i = NR - 1 - k, dir = i % 2 ? -1 : 1;
       tl.to(r, {rotation: ang[i] + dir * (160 - i * 20), scale: [6.2, 4.6, 3.6, 2.9, 2.4][i], x: 0, y: 0, duration: 1.5, ease: 'power3.in',
                /* the window onto page 1 is ring 1's hole: it grows with it, so its edge is always hidden by paper */
-               onUpdate: i ? null : () => p1scene.style.setProperty('--r', 21.5 * gsap.getProperty(r, 'scale'))}, k * .1)
+               onUpdate: i ? null : () => GL ? (P0.circ.r = 21.5 * gsap.getProperty(r, 'scale')) : p1scene.style.setProperty('--r', 21.5 * gsap.getProperty(r, 'scale'))}, k * .1)
         .to(r, {opacity: 0, duration: .3, ease: 'none'}, k * .1 + 1.3);
     });
-    tl.to(p1arch, {opacity: 1, duration: .35, ease: 'none'}, .25).to('#oarch', {opacity: 0, duration: .35, ease: 'none'}, .45);
-    p1layers.forEach((l, i) => tl.to(l, {scale: 1, duration: 2.4, ease: 'power3.inOut'}, .3 + (p1layers.length - i) * .03));
+    tl.to(p1arch, {[OP]: 1, duration: .35, ease: 'none'}, .25).to('#oarch', {opacity: 0, duration: .35, ease: 'none'}, .45);
+    p1layers.forEach((l, i) => tl.to(l, {[SC]: 1, duration: 2.4, ease: 'power3.inOut'}, .3 + (p1layers.length - i) * .03));
     tl
       .to('#oframe', {opacity: 0, duration: .4, ease: 'none'}, 2.5)
-      .to(p1cards, {opacity: 1, y: 0, duration: 1, ease: 'power3.out'}, 2.3)
-      .from([...p1cards.querySelectorAll('.card')], {opacity: 0, y: '4%', stagger: .18, duration: 1, ease: 'power3.out'}, 2.3);
+      .to(p1cards, {[OP]: 1, y: 0, duration: 1, ease: 'power3.out'}, 2.3)
+      .from(GL ? P0.cards : [...p1cards.querySelectorAll('.card')], GL ? {a: 0, cy: (n, c) => c.box[3] * .04, stagger: .18, duration: 1, ease: 'power3.out'}
+        : {opacity: 0, y: '4%', stagger: .18, duration: 1, ease: 'power3.out'}, 2.3);
   }
 
   /* the next page's images load and decode before it slides in, so nothing pops in */
   function warm(i) {
     const P = pages[i]; if (!P || P.warm) return; P.warm = true;
+    if (GL) return G.load(P);
     P.sec.querySelectorAll('img').forEach(im => { im.loading = 'eager'; im.decode && im.decode().catch(() => {}); });
   }
   /* ---------- pages: plain native scrolling; only cheap opacity is scrubbed ----------
@@ -418,10 +635,30 @@ const PAGES = [
       onToggle: s => { P.on = s.isActive; sec.classList.toggle('act', P.on); if (P.on) warm(i + 1); },
       onUpdate: s => P.p = s.progress, onRefresh: s => { P.p = s.progress; if (!P.on) P.ps = P.p; }});
     ScrollTrigger.create({trigger: sec, start: 'top bottom+=100%', endTrigger: next ? next.sec : sec, end: next ? 'top -30%' : 'bottom top',
-      onToggle: s => sec.classList.toggle('vis', s.isActive)});
+      onToggle: s => { sec.classList.toggle('vis', s.isActive); P.vis = s.isActive; }});
     /* no camera zoom on arrival or exit: zooming the box that holds every layer made Chrome redraw them all at each new size
        (69 slow frames per scroll, 12 without it) and is the likeliest source of the Android flicker */
-    if (i > 0 && !reduce) {   /* arrival: scenery rises; from halfway in, each cutout drops in blurred, one by one, and sets down */
+    if (GL && i > 0 && !reduce) {   /* the same arrival in the canvas: rise in picture pixels (3% of 1920), cutouts as plain numbers */
+      const isCut = it => /^(card_couple|card_banner|couple|text)/.test(it.k || '');
+      const scenery = P.items.filter(it => it.layer && !isCut(it));
+      const els = P.items.filter(it => it.layer && isCut(it)).concat(P.items.filter(it => it.fixed && /^(text|card)$/.test(it.k)), P.cards,
+        [...P.ov.querySelectorAll('.live.cd, .live.inp')]);
+      const tl = gsap.timeline({paused: true}).fromTo(scenery, {rise: 57.6}, {rise: 0, duration: 1.4, ease: 'power3.out'}, .1);
+      const cuts = gsap.timeline({paused: true, onComplete: () => { const d = els.filter(e => e.nodeType); if (d.length) gsap.set(d, {clearProps: 'filter'}); }});
+      let at = 0;
+      els.forEach(el => {
+        const dom = !!el.nodeType, b = dom ? false : !el.card;
+        if (dom) cuts.fromTo(el, {y: 11, scale: 1.06, rotation: -.75}, {y: 0, scale: 1, rotation: 0, duration: .85, ease: 'back.out(1.3)', force3D: true}, at)
+          .fromTo(el, {autoAlpha: 0, filter: 'blur(6px)'}, {autoAlpha: 1, filter: 'blur(0px)', duration: .6, ease: 'power2.out'}, at);
+        else cuts.fromTo(el, {cy: b ? 38.4 : 33, cs: b ? 1.04 : 1.06, cr: b ? 0 : -.75}, {cy: 0, cs: 1, cr: 0, duration: b ? 1.1 : .85, ease: 'back.out(1.3)'}, at)
+          .fromTo(el, {a: 0, blur: b ? 8 : 6}, {a: 1, blur: 0, duration: b ? .8 : .6, ease: 'power2.out'}, at);
+        at += b ? .38 : .16;
+      });
+      tl.progress(0).pause(); cuts.progress(0).pause();
+      ScrollTrigger.create({trigger: sec, start: 'top 85%', onEnter: () => tl.play(), onLeaveBack: () => tl.reverse()});
+      ScrollTrigger.create({trigger: sec, start: 'top 50%', onEnter: () => cuts.play(), onLeaveBack: () => cuts.reverse()});   /* halfway in */
+    }
+    if (!GL && i > 0 && !reduce) {   /* arrival: scenery rises; from halfway in, each cutout drops in blurred, one by one, and sets down */
       const isCut = l => /^(card_couple|card_banner|couple|text)/.test(l.dataset.k || '');   /* the card's back stays with the scenery, so the page is never blank */
       const scenery = [...sec.querySelectorAll('.scene > .ly')].filter(l => !isCut(l));
       const els = [...sec.querySelectorAll('.scene > .ly')].filter(isCut)
@@ -442,11 +679,15 @@ const PAGES = [
       ScrollTrigger.create({trigger: sec, start: 'top 85%', onEnter: () => tl.play(), onLeaveBack: () => tl.reverse()});
       ScrollTrigger.create({trigger: sec, start: 'top 50%', onEnter: () => cuts.play(), onLeaveBack: () => cuts.reverse()});   /* halfway in */
     }
-    if (next) gsap.timeline({scrollTrigger: {trigger: next.sec, start: 'top bottom', end: 'top top', scrub: true}, defaults: {ease: 'none'}})   /* leaving: blurs and darkens */
+    if (next && GL) gsap.timeline({scrollTrigger: {trigger: next.sec, start: 'top bottom', end: 'top top', scrub: true}, defaults: {ease: 'none'}})
+      .to(P.veil, {a: .3, duration: 1}, 0)
+      .fromTo(P.blr, {a: 0}, {a: reduce ? 0 : .45, immediateRender: false, duration: 1}, 0);
+    else if (next) gsap.timeline({scrollTrigger: {trigger: next.sec, start: 'top bottom', end: 'top top', scrub: true}, defaults: {ease: 'none'}})   /* leaving: blurs and darkens */
       .to(sec.querySelector('.veil'), {opacity: .3, duration: 1}, 0)
       .fromTo(sec.querySelector('.blr'), {opacity: 0}, {opacity: reduce ? 0 : .45, immediateRender: false, duration: 1}, 0);
   });
   pages[0].on = true; pages[0].sec.classList.add('vis', 'act'); warm(1);
+  if (GL) gsap.ticker.add(G.draw);   /* after the parallax, every frame */
 
   /* ---------- a mouse wheel moves in notches: glide to each new position instead of jumping ---------- */
   if (!reduce) {
